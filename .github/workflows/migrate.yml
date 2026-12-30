@@ -1,0 +1,33 @@
+# Manual/emergency only. Production migrations run inside the Vercel build
+# (`vercel-build` → scripts/migrate-if-prod.mjs, VERCEL_ENV=production).
+name: Migrate production database
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Apply Prisma migrations
+        run: |
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::DIRECT_URL repository secret is not set (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          npx prisma migrate deploy
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
