@@ -1,20 +1,18 @@
-# Current Feature
-
-<!-- Feature Name -->
+# Save a note and see it listed
 
 ## Status
-
-<!-- Not Started|In Progress|Completed -->
 
 Not Started
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Save a note (title + body) and see it at the top of the list immediately
+- List all notes newest first, persisted in Postgres across refreshes
+- One screen at `/` with the form and the newest-first list
 
 ## Notes
 
-<!-- Any extra notes -->
+spec: context/features/save-and-list-notes.md
 
 ## History
 
