@@ -45,7 +45,7 @@ Open `/` → type a title and body → save → the note lands at the top of the
 
 Auth, accounts, per-user lists, tags, search, edit, billing, AI, uploads, pagination, soft delete / trash, undo beyond 5 seconds, shadcn/ui components.
 
-## 5. Entity Model (draft)
+## 5. Entity Model
 
 **Authoritative source: `prisma/schema.prisma`. If this section and the schema disagree, the schema wins.**
 
@@ -58,7 +58,7 @@ One entity, `Note`:
 
 No relations, no owner column, no `deletedAt`: the list is global and deletion is a hard delete. Undo re-creates the row, so a restored note gets a **new `id`** while keeping its original `title`, `body` and `createdAt` (so it returns to its old place in the list). Because nothing links to a note by id beyond the current screen, the new id is not observable in v1.
 
-## 6. Hard Rules (draft)
+## 6. Hard Rules
 
 Non-negotiable acceptance criteria. Violations are bugs, not tradeoffs.
 
@@ -72,7 +72,7 @@ Non-negotiable acceptance criteria. Violations are bugs, not tradeoffs.
 8. All notes live on a single page at `/`; there are no other routes.
 9. Production migrations run in the Vercel build per ADR 0001; `npm run build` never touches the database.
 
-## 7. Tech Stack & Architecture Decisions (draft)
+## 7. Tech Stack & Architecture Decisions
 
 | Layer | Choice |
 |---|---|
@@ -85,7 +85,7 @@ Non-negotiable acceptance criteria. Violations are bugs, not tradeoffs.
 
 Mutations (save, delete, undo) are Server Actions returning the `{ success, data, error }` shape; the page is a server component that reads notes directly with Prisma. The 5-second window is client-side state on the list component.
 
-## 8. Deferred / Roadmap (draft)
+## 8. Deferred / Roadmap
 
 Not in v1. Listed so they stay out.
 
@@ -99,7 +99,7 @@ Not in v1. Listed so they stay out.
 - **Billing, AI, uploads** — out of scope for the demo entirely
 - **shadcn/ui components** — revive if the demo becomes a UI reference
 
-## 9. Success Metrics & v1 Done Definition (draft)
+## 9. Success Metrics & v1 Done Definition
 
 **v1 is done when**
 - A visitor can save a note (title + body) and it appears at the top of the list
@@ -112,7 +112,7 @@ Not in v1. Listed so they stay out.
 
 Metrics (for a throwaway demo, these are process checks, not product KPIs): every milestone shipped through `/feature next` → `/feature complete`; `v1.0.0` tagged and released via `/release`.
 
-## 10. Assumptions (draft)
+## 10. Assumptions
 
 1. One shared global list, no auth: anyone with the URL can add or delete any note.
 2. Demo data is disposable — no backups, retention or privacy requirements.
@@ -122,7 +122,7 @@ Metrics (for a throwaway demo, these are process checks, not product KPIs): ever
 6. Traffic is negligible, so the list is unpaginated and fetched in full.
 7. The first milestone creates `prisma/schema.prisma` and the initial migration; until then §5 is a proposal.
 
-## 11. Open Risks (draft)
+## 11. Open Risks
 
 **R1 — Anyone can delete anything.** With no auth and a shared list, a visitor can wipe the demo. Impact: lost demo data. Mitigation: accepted for a throwaway demo; no further mitigation in v1.
 
