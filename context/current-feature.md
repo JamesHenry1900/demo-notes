@@ -1,20 +1,18 @@
-# Current Feature
-
-<!-- Feature Name -->
+# Validate note input
 
 ## Status
-
-<!-- Not Started|In Progress|Completed -->
 
 Not Started
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Reject notes with an empty or whitespace-only title or body, showing the user why
+- Cap `title` at 100 characters and `body` at 2,000 characters in the form and server-side
+- Store the trimmed title and body
 
 ## Notes
 
-<!-- Any extra notes -->
+spec: context/features/validate-note-input.md
 
 ## History
 
