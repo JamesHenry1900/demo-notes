@@ -12,16 +12,16 @@ A visitor can type a title and a body, save the note, and see it at the top of a
 Every item must be verifiable. This is the definition of done — `/feature complete`
 must not run until all are checked and evidenced.
 
-- [ ] `/` renders a save-note form (title field, body field, save button) and the notes list on the same page
-- [ ] Submitting the form saves a note through a Server Action (`src/actions/notes.ts`) and the new note appears at the top of the list without a manual reload
-- [ ] The list is ordered newest first by `createdAt` descending, ties broken by `id` descending
-- [ ] Each list item shows the note's title, body and creation time (rendered in the viewer's local time)
-- [ ] Reloading `/` shows the persisted notes in the same newest-first order
-- [ ] With zero notes, the page shows an empty-state message instead of a blank list
-- [ ] The Server Action catches errors and returns `{ success, data, error }`; a failure shows a user-friendly message and does not crash the page
-- [ ] Save is disabled while the submission is pending (a double-click does not create duplicate notes)
-- [ ] Unit tests cover the save Server Action and the ordering helper (Vitest, mocked Prisma — no live DB)
-- [ ] `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
+- [x] `/` renders a save-note form (title field, body field, save button) and the notes list on the same page
+- [x] Submitting the form saves a note through a Server Action (`src/actions/notes.ts`) and the new note appears at the top of the list without a manual reload
+- [x] The list is ordered newest first by `createdAt` descending, ties broken by `id` descending
+- [x] Each list item shows the note's title, body and creation time (rendered in the viewer's local time)
+- [x] Reloading `/` shows the persisted notes in the same newest-first order
+- [x] With zero notes, the page shows an empty-state message instead of a blank list
+- [x] The Server Action catches errors and returns `{ success, data, error }`; a failure shows a user-friendly message and does not crash the page
+- [x] Save is disabled while the submission is pending (a double-click does not create duplicate notes)
+- [x] Unit tests cover the save Server Action and the ordering helper (Vitest, mocked Prisma — no live DB)
+- [x] `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
 
 ## Edge cases
 

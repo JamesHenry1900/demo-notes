@@ -1,0 +1,101 @@
+"use client";
+
+import { useId, useState, useTransition, type FormEvent } from "react";
+import { createNote } from "@/actions/notes";
+import { NOTE_MESSAGES } from "@/lib/note-messages";
+
+/**
+ * Save form for notes. The `createNote` Server Action persists the note and
+ * calls `revalidatePath("/")`, which refreshes the list on success.
+ */
+export function NoteForm() {
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const idPrefix = useId();
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await createNote({ title, body });
+        if (!result.success) {
+          setError(result.error ?? NOTE_MESSAGES.generic);
+          return;
+        }
+        setTitle("");
+        setBody("");
+      } catch (caught) {
+        console.error("createNote failed", caught);
+        setError(NOTE_MESSAGES.generic);
+      }
+    });
+  }
+
+  return (
+    <section
+      aria-labelledby="new-note-heading"
+      className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950"
+    >
+      <h2 id="new-note-heading" className="mb-3 text-sm font-medium">
+        New note
+      </h2>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${idPrefix}-title`} className="text-sm font-medium">
+            Title
+          </label>
+          <input
+            id={`${idPrefix}-title`}
+            name="title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Groceries"
+            disabled={isPending}
+            aria-invalid={error ? true : undefined}
+            className="h-9 w-full rounded-md border border-zinc-200 bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:opacity-50 dark:border-zinc-800"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${idPrefix}-body`} className="text-sm font-medium">
+            Body
+          </label>
+          <textarea
+            id={`${idPrefix}-body`}
+            name="body"
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder="Milk, eggs, bread"
+            rows={4}
+            disabled={isPending}
+            aria-invalid={error ? true : undefined}
+            className="w-full resize-y rounded-md border border-zinc-200 bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:opacity-50 dark:border-zinc-800"
+          />
+        </div>
+
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        <div className="flex items-center gap-2">
+          <button
+            type="submit"
+            disabled={isPending}
+            className="inline-flex h-9 items-center justify-center rounded-md bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          >
+            {isPending ? "Saving..." : "Save note"}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
