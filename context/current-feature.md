@@ -1,10 +1,10 @@
-# Current Feature
+# Undo a delete within 5 seconds
 
 <!-- Feature Name -->
 
 ## Status
 
-<!-- Not Started|In Progress|Completed -->
+<!-- Not Started|InProgress|Completed -->
 
 Not Started
 
@@ -12,9 +12,17 @@ Not Started
 
 <!-- Goals & requirements -->
 
+- After a delete, an Undo control is available for 5 seconds
+- Clicking Undo within the window re-creates the note with its original title, body and `createdAt`, and it returns to its original place in the newest-first list
+- After the 5-second window the note is permanently gone and Undo is no longer offered
+- Undo reuses the existing validation (same Zod schema / limits) and `noteSnapshotSchema`; failures are shown to the user and do not crash the page
+- Unit tests (Vitest) cover the new action and helpers; `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
+
 ## Notes
 
 <!-- Any extra notes -->
+
+spec: context/features/undo-delete.md
 
 ## History
 
