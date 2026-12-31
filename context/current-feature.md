@@ -1,4 +1,4 @@
-# Current Feature
+# Delete a note
 
 <!-- Feature Name -->
 
@@ -12,9 +12,17 @@ Not Started
 
 <!-- Goals & requirements -->
 
+- A visitor can delete any note from the list; the row is removed from Postgres immediately and the note disappears from the list right away (hard delete, no `deletedAt`)
+- `deleteNote` Server Action in `src/actions/notes.ts` returns the `{ success, data, error }` shape and revalidates `/`
+- Each note in `NoteList` gets a Delete control with pending/disabled state and a user-friendly error message on failure
+- Works for every visitor — no auth or per-user filtering (hard rule 7)
+- Unit tests (Vitest) cover the action and any new utility; `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
+
 ## Notes
 
 <!-- Any extra notes -->
+
+spec: context/features/delete-note.md
 
 ## History
 
