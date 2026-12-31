@@ -1,19 +1,23 @@
-# Tooling: Prisma + Vitest setup
+# Current Feature
+
+<!-- Feature Name -->
 
 ## Status
 
-In Progress
+<!-- Not Started|In Progress|Completed -->
+
+Not Started
 
 ## Goals
 
-- Prisma + `Note` model with an initial migration (dev DB) and a working `prisma migrate status`
-- Vitest wired to `npm run test` / `npm run test:watch` for server actions and utilities
-- `npm run build` stays DB-free; production migrations remain in the Vercel build (ADR 0001)
+<!-- Goals & requirements -->
 
 ## Notes
 
-spec: context/features/tooling-setup.md
+<!-- Any extra notes -->
 
 ## History
 
 <!-- Keep this updated. Newest first -->
+
+- **Tooling: Prisma + Vitest setup** — Prisma 7 + `@prisma/adapter-neon` with the `Note` model and initial migration (`prisma/migrations/20261230134727_init`), `src/lib/prisma.ts` singleton, `postinstall: prisma generate`, and Vitest 4 wired for unit tests (`test`, `test:watch`, `vitest.config.mts`) — spec: context/features/tooling-setup.md
