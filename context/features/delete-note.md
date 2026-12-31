@@ -12,19 +12,19 @@ A visitor can delete any note from the list; the row is removed from Postgres ri
 Every item must be verifiable. This is the definition of done — `/feature complete`
 must not run until all are checked and evidenced.
 
-- [ ] `src/actions/notes.ts` exports a `deleteNote(id: string)` Server Action (`"use server"`) returning `ActionResult<NoteSnapshot>` in the `{ success, data, error }` shape
-- [ ] `deleteNote` validates `id` (non-empty string) before touching Prisma; an invalid id returns `{ success: false, data: null, error }` with a user-friendly message and never calls `prisma.note.delete`
-- [ ] `deleteNote` calls `prisma.note.delete({ where: { id } })`, calls `revalidatePath("/")` on success, and returns the deleted row as a snapshot — `{ success: true, data: NoteSnapshot, error: null }` where `NoteSnapshot` is `{ id, title, body, createdAt }` with `createdAt` as an ISO string
-- [ ] A snapshot mapper (`toNoteSnapshot`) and a Zod schema for `NoteSnapshot` (`id`, `title`, `body` as non-empty strings; `createdAt` as an ISO datetime string) live in `src/lib/note-snapshot.ts` (or alongside `toNoteSnapshot` in `src/lib/notes.ts`) — Undo will validate its client-held snapshot against this schema
-- [ ] A database failure or unknown id (Prisma throws) is caught, logged with `console.error`, and returns `{ success: false, data: null, error: NOTE_MESSAGES.generic }` — the page does not crash
-- [ ] Each note in `NoteList` has a Delete button labeled for that note (accessible name includes the note title or an `aria-label` referring to it), disabled while that note's delete is in flight
-- [ ] Clicking Delete removes the row immediately: the note disappears from the list without a full page reload (Server Action success + refresh/revalidation updates the list)
-- [ ] A failed delete shows a user-friendly error message (e.g. a `role="alert"` message in the list) and the note stays in the list
-- [ ] Deleting the last note leaves the list in the existing empty state ("No notes yet") — no crash, no blank list
-- [ ] Deleting a note does not affect other notes: their order (newest first, `createdAt` desc then `id` desc) is unchanged
-- [ ] Any visitor can delete any note — no auth or per-user filtering (hard rule 7)
-- [ ] Unit tests (Vitest) cover `deleteNote` (success calls `prisma.note.delete` with the id, revalidates `/`, and returns the deleted row as a snapshot; invalid id rejected without a database call; Prisma failure returns the generic error — the `delete` mock is added to the existing `src/actions/notes.test.ts` Prisma mock) and the snapshot schema/mapper (accepts a valid snapshot, rejects missing fields or a non-ISO `createdAt`)
-- [ ] `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
+- [x] `src/actions/notes.ts` exports a `deleteNote(id: string)` Server Action (`"use server"`) returning `ActionResult<NoteSnapshot>` in the `{ success, data, error }` shape
+- [x] `deleteNote` validates `id` (non-empty string) before touching Prisma; an invalid id returns `{ success: false, data: null, error }` with a user-friendly message and never calls `prisma.note.delete`
+- [x] `deleteNote` calls `prisma.note.delete({ where: { id } })`, calls `revalidatePath("/")` on success, and returns the deleted row as a snapshot — `{ success: true, data: NoteSnapshot, error: null }` where `NoteSnapshot` is `{ id, title, body, createdAt }` with `createdAt` as an ISO string
+- [x] A snapshot mapper (`toNoteSnapshot`) and a Zod schema for `NoteSnapshot` (`id`, `title`, `body` as non-empty strings; `createdAt` as an ISO datetime string) live in `src/lib/note-snapshot.ts` (or alongside `toNoteSnapshot` in `src/lib/notes.ts`) — Undo will validate its client-held snapshot against this schema
+- [x] A database failure or unknown id (Prisma throws) is caught, logged with `console.error`, and returns `{ success: false, data: null, error: NOTE_MESSAGES.generic }` — the page does not crash
+- [x] Each note in `NoteList` has a Delete button labeled for that note (accessible name includes the note title or an `aria-label` referring to it), disabled while that note's delete is in flight
+- [x] Clicking Delete removes the row immediately: the note disappears from the list without a full page reload (Server Action success + refresh/revalidation updates the list)
+- [x] A failed delete shows a user-friendly error message (e.g. a `role="alert"` message in the list) and the note stays in the list
+- [x] Deleting the last note leaves the list in the existing empty state ("No notes yet") — no crash, no blank list
+- [x] Deleting a note does not affect other notes: their order (newest first, `createdAt` desc then `id` desc) is unchanged
+- [x] Any visitor can delete any note — no auth or per-user filtering (hard rule 7)
+- [x] Unit tests (Vitest) cover `deleteNote` (success calls `prisma.note.delete` with the id, revalidates `/`, and returns the deleted row as a snapshot; invalid id rejected without a database call; Prisma failure returns the generic error — the `delete` mock is added to the existing `src/actions/notes.test.ts` Prisma mock) and the snapshot schema/mapper (accepts a valid snapshot, rejects missing fields or a non-ISO `createdAt`)
+- [x] `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
 
 ## Edge cases
 

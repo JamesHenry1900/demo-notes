@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { NoteForm } from "@/components/notes/NoteForm";
 import { NoteList } from "@/components/notes/NoteList";
-import { toNoteSnapshot, sortNotesNewestFirst } from "@/lib/notes";
+import { toNoteSnapshot } from "@/lib/note-snapshot";
+import { sortNotesNewestFirst } from "@/lib/notes";
 
 export default function HomePage() {
   return (
