@@ -14,6 +14,11 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 
 import { createNote } from "@/actions/notes";
 import { NOTE_MESSAGES } from "@/lib/note-messages";
+import {
+  BODY_MAX_LENGTH,
+  NOTE_VALIDATION_MESSAGES,
+  TITLE_MAX_LENGTH,
+} from "@/lib/note-validation";
 
 const createdAt = new Date("2026-12-31T10:00:00.000Z");
 
@@ -54,6 +59,18 @@ describe("createNote", () => {
     });
   });
 
+  it("persists trimmed title and body", async () => {
+    prismaMock.note.create.mockResolvedValue(
+      makeRow({ title: "Groceries", body: "Milk, eggs" }),
+    );
+
+    await createNote({ title: "  Groceries  ", body: "\n Milk, eggs \n" });
+
+    expect(prismaMock.note.create).toHaveBeenCalledWith({
+      data: { title: "Groceries", body: "Milk, eggs" },
+    });
+  });
+
   it("rejects a non-string payload without touching the database", async () => {
     const result = await createNote({ title: 1, body: "Milk" });
 
@@ -61,8 +78,85 @@ describe("createNote", () => {
     expect(result).toEqual({
       success: false,
       data: null,
-      error: NOTE_MESSAGES.invalidInput,
+      error: NOTE_VALIDATION_MESSAGES.titleRequired,
     });
+  });
+
+  it("rejects an empty or whitespace-only title or body without touching the database", async () => {
+    const emptyTitle = await createNote({ title: "   ", body: "Milk" });
+    const emptyBody = await createNote({ title: "Groceries", body: "\n\t" });
+
+    expect(prismaMock.note.create).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(emptyTitle).toEqual({
+      success: false,
+      data: null,
+      error: NOTE_VALIDATION_MESSAGES.titleRequired,
+    });
+    expect(emptyBody).toEqual({
+      success: false,
+      data: null,
+      error: NOTE_VALIDATION_MESSAGES.bodyRequired,
+    });
+  });
+
+  it("rejects values over the length caps without touching the database", async () => {
+    const overTitle = await createNote({
+      title: "a".repeat(TITLE_MAX_LENGTH + 1),
+      body: "Milk",
+    });
+    const overBody = await createNote({
+      title: "Groceries",
+      body: "b".repeat(BODY_MAX_LENGTH + 1),
+    });
+
+    expect(prismaMock.note.create).not.toHaveBeenCalled();
+    expect(overTitle).toEqual({
+      success: false,
+      data: null,
+      error: NOTE_VALIDATION_MESSAGES.titleTooLong,
+    });
+    expect(overBody).toEqual({
+      success: false,
+      data: null,
+      error: NOTE_VALIDATION_MESSAGES.bodyTooLong,
+    });
+  });
+
+  it("accepts values at the length caps", async () => {
+    prismaMock.note.create.mockResolvedValue(
+      makeRow({
+        title: "a".repeat(TITLE_MAX_LENGTH),
+        body: "b".repeat(BODY_MAX_LENGTH),
+      }),
+    );
+
+    const result = await createNote({
+      title: "a".repeat(TITLE_MAX_LENGTH),
+      body: "b".repeat(BODY_MAX_LENGTH),
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("saves bodies with newlines and unicode", async () => {
+    const body = "Line one\nLine two\n日本語 🎉";
+    prismaMock.note.create.mockResolvedValue(
+      makeRow({ title: "Café — メモ", body }),
+    );
+
+    const result = await createNote({
+      title: "  Café — メモ  ",
+      body: `\n ${body} \n`,
+    });
+
+    expect(prismaMock.note.create).toHaveBeenCalledWith({
+      data: { title: "Café — メモ", body },
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.body).toBe(body);
+    }
   });
 
   it("returns a friendly error when the database fails", async () => {
