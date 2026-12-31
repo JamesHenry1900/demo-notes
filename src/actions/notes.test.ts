@@ -8,11 +8,12 @@ const prismaMock = vi.hoisted(() => ({
   note: {
     create: vi.fn(),
     findMany: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 
-import { createNote } from "@/actions/notes";
+import { createNote, deleteNote } from "@/actions/notes";
 import { NOTE_MESSAGES } from "@/lib/note-messages";
 import {
   BODY_MAX_LENGTH,
@@ -170,5 +171,87 @@ describe("createNote", () => {
       data: null,
       error: NOTE_MESSAGES.generic,
     });
+  });
+});
+
+describe("deleteNote", () => {
+  it("deletes the row, revalidates, and returns the deleted row as a snapshot", async () => {
+    prismaMock.note.delete.mockResolvedValue(makeRow());
+
+    const result = await deleteNote("note_1");
+
+    expect(prismaMock.note.delete).toHaveBeenCalledWith({
+      where: { id: "note_1" },
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(result).toEqual({
+      success: true,
+      data: {
+        id: "note_1",
+        title: "Groceries",
+        body: "Milk, eggs",
+        createdAt: "2026-12-31T10:00:00.000Z",
+      },
+      error: null,
+    });
+  });
+
+  it("trims a valid id before deleting", async () => {
+    prismaMock.note.delete.mockResolvedValue(makeRow());
+
+    await deleteNote("  note_1  ");
+
+    expect(prismaMock.note.delete).toHaveBeenCalledWith({
+      where: { id: "note_1" },
+    });
+  });
+
+  it("rejects an empty or whitespace-only id without touching the database", async () => {
+    const empty = await deleteNote("");
+    const whitespace = await deleteNote("   ");
+
+    expect(prismaMock.note.delete).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(empty).toEqual({
+      success: false,
+      data: null,
+      error: NOTE_MESSAGES.deleteInvalidId,
+    });
+    expect(whitespace).toEqual({
+      success: false,
+      data: null,
+      error: NOTE_MESSAGES.deleteInvalidId,
+    });
+  });
+
+  it("rejects missing or non-string ids without touching the database", async () => {
+    const missing = await deleteNote(undefined as unknown as string);
+    const number = await deleteNote(42 as unknown as string);
+    const object = await deleteNote(
+      { id: "note_1" } as unknown as string,
+    );
+
+    expect(prismaMock.note.delete).not.toHaveBeenCalled();
+    for (const result of [missing, number, object]) {
+      expect(result).toEqual({
+        success: false,
+        data: null,
+        error: NOTE_MESSAGES.deleteInvalidId,
+      });
+    }
+  });
+
+  it("returns the generic error when the note does not exist or the database fails", async () => {
+    prismaMock.note.delete.mockRejectedValue(new Error("Record not found"));
+
+    const result = await deleteNote("missing_note");
+
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: NOTE_MESSAGES.generic,
+    });
+    expect(console.error).toHaveBeenCalled();
   });
 });

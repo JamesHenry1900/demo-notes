@@ -1,26 +1,5 @@
 import type { NoteSnapshot } from "@/types/note";
 
-/** Shape a database row must have to be serialized into a `NoteSnapshot`. */
-export interface NoteSnapshotSource {
-  id: string;
-  title: string;
-  body: string;
-  createdAt: Date;
-}
-
-/**
- * Serialize a row for the client: the `createdAt` date becomes an ISO string
- * and the fields are picked deliberately rather than spread.
- */
-export function toNoteSnapshot(row: NoteSnapshotSource): NoteSnapshot {
-  return {
-    id: row.id,
-    title: row.title,
-    body: row.body,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
-
 /**
  * Newest first: `createdAt` descending, ties broken by `id` descending so the
  * order is deterministic when two notes share a timestamp.

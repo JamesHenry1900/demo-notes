@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { NOTE_MESSAGES } from "@/lib/note-messages";
-import { toNoteSnapshot } from "@/lib/notes";
-import { validateNoteInput } from "@/lib/note-validation";
+import { toNoteSnapshot } from "@/lib/note-snapshot";
+import { validateNoteId, validateNoteInput } from "@/lib/note-validation";
 import { prisma } from "@/lib/prisma";
 import type { ActionResult, NoteSnapshot } from "@/types/note";
 
@@ -29,6 +29,31 @@ export async function createNote(
     return { success: true, data: toNoteSnapshot(note), error: null };
   } catch (error) {
     console.error("createNote failed", error);
+    return { success: false, data: null, error: NOTE_MESSAGES.generic };
+  }
+}
+
+/**
+ * Delete a note immediately (hard delete). The id is validated before Prisma
+ * is touched; on success the deleted row comes back as a snapshot so the Undo
+ * flow can re-create it with its original title, body and `createdAt`.
+ */
+export async function deleteNote(
+  id: string,
+): Promise<ActionResult<NoteSnapshot>> {
+  const validation = validateNoteId(id);
+  if (!validation.success) {
+    return { success: false, data: null, error: validation.error };
+  }
+
+  try {
+    const note = await prisma.note.delete({
+      where: { id: validation.data },
+    });
+    revalidatePath(HOME_PATH);
+    return { success: true, data: toNoteSnapshot(note), error: null };
+  } catch (error) {
+    console.error("deleteNote failed", error);
     return { success: false, data: null, error: NOTE_MESSAGES.generic };
   }
 }

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { NOTE_MESSAGES } from "@/lib/note-messages";
 import {
   BODY_MAX_LENGTH,
   NOTE_VALIDATION_MESSAGES,
   TITLE_MAX_LENGTH,
   getNoteFieldErrors,
   noteInputSchema,
+  validateNoteId,
   validateNoteInput,
 } from "@/lib/note-validation";
 
@@ -128,5 +130,23 @@ describe("getNoteFieldErrors", () => {
     expect(getNoteFieldErrors({ title: "Groceries", body: "   " })).toEqual({
       body: NOTE_VALIDATION_MESSAGES.bodyRequired,
     });
+  });
+});
+
+describe("validateNoteId", () => {
+  it("returns the trimmed id for a valid string", () => {
+    expect(validateNoteId("  note_1  ")).toEqual({
+      success: true,
+      data: "note_1",
+    });
+  });
+
+  it("rejects empty, whitespace-only, missing, and non-string ids", () => {
+    for (const input of ["", "   ", undefined, null, 42, { id: "note_1" }]) {
+      expect(validateNoteId(input)).toEqual({
+        success: false,
+        error: NOTE_MESSAGES.deleteInvalidId,
+      });
+    }
   });
 });

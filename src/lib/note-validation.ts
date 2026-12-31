@@ -39,6 +39,28 @@ export type NoteValidationResult =
   | { success: true; data: NoteInput }
   | { success: false; error: string };
 
+export type NoteIdValidationResult =
+  | { success: true; data: string }
+  | { success: false; error: string };
+
+/**
+ * Validate a note id before it reaches Prisma. Accepts unknown input so a
+ * malformed payload from the client is rejected without a database call.
+ */
+export const noteIdSchema = z
+  .string({ error: NOTE_MESSAGES.deleteInvalidId })
+  .trim()
+  .min(1, NOTE_MESSAGES.deleteInvalidId);
+
+export function validateNoteId(input: unknown): NoteIdValidationResult {
+  const parsed = noteIdSchema.safeParse(input);
+  if (parsed.success) return { success: true, data: parsed.data };
+  return {
+    success: false,
+    error: parsed.error.issues[0]?.message ?? NOTE_MESSAGES.deleteInvalidId,
+  };
+}
+
 export interface NoteFieldErrors {
   title?: string;
   body?: string;
