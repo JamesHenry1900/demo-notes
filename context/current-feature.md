@@ -6,7 +6,7 @@
 
 <!-- Not Started|InProgress|Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
