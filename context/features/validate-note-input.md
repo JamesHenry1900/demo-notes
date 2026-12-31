@@ -12,15 +12,15 @@ A visitor cannot save a note with an empty or whitespace-only title or body, or 
 Every item must be verifiable. This is the definition of done — `/feature complete`
 must not run until all are checked and evidenced.
 
-- [ ] `src/lib/note-validation.ts` exports the limits (`TITLE_MAX_LENGTH = 100`, `BODY_MAX_LENGTH = 2000`) and a Zod schema that trims `title` and `body`, requires them non-empty and within those caps
-- [ ] `createNote` validates its input with that schema before touching Prisma; invalid input never calls `prisma.note.create` and returns `{ success: false, data: null, error }` with a user-friendly message saying what is wrong
-- [ ] Valid input is persisted trimmed (leading/trailing whitespace removed from both `title` and `body`)
-- [ ] The form enforces the same limits client-side (`maxLength` on title/body, required non-empty) and shows field-level error messages without calling the Server Action when input is invalid
-- [ ] A server-side validation failure is shown in the form as a user-friendly message; the page does not crash and the entered text is kept
-- [ ] Bodies containing newlines and unicode within the limits save and render correctly
-- [ ] `zod` is listed as a direct dependency in `package.json` (confirmed with `package-lock.json`)
-- [ ] Unit tests (Vitest) cover the schema — empty, whitespace-only, exactly-at-limit, one-over-limit, trimming, unicode — and the `createNote` rejection path with mocked Prisma
-- [ ] `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
+- [x] `src/lib/note-validation.ts` exports the limits (`TITLE_MAX_LENGTH = 100`, `BODY_MAX_LENGTH = 2000`) and a Zod schema that trims `title` and `body`, requires them non-empty and within those caps
+- [x] `createNote` validates its input with that schema before touching Prisma; invalid input never calls `prisma.note.create` and returns `{ success: false, data: null, error }` with a user-friendly message saying what is wrong
+- [x] Valid input is persisted trimmed (leading/trailing whitespace removed from both `title` and `body`)
+- [x] The form enforces the same limits client-side (`maxLength` on title/body, required non-empty) and shows field-level error messages without calling the Server Action when input is invalid
+- [x] A server-side validation failure is shown in the form as a user-friendly message; the page does not crash and the entered text is kept
+- [x] Bodies containing newlines and unicode within the limits save and render correctly
+- [x] `zod` is listed as a direct dependency in `package.json` (confirmed with `package-lock.json`)
+- [x] Unit tests (Vitest) cover the schema — empty, whitespace-only, exactly-at-limit, one-over-limit, trimming, unicode — and the `createNote` rejection path with mocked Prisma
+- [x] `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
 
 ## Edge cases
 

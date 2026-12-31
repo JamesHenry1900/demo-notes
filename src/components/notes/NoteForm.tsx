@@ -3,21 +3,35 @@
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { createNote } from "@/actions/notes";
 import { NOTE_MESSAGES } from "@/lib/note-messages";
+import {
+  BODY_MAX_LENGTH,
+  TITLE_MAX_LENGTH,
+  getNoteFieldErrors,
+  type NoteFieldErrors,
+} from "@/lib/note-validation";
 
 /**
  * Save form for notes. The `createNote` Server Action persists the note and
  * calls `revalidatePath("/")`, which refreshes the list on success.
+ * Input is checked client-side first (same schema as the action); invalid
+ * input never reaches the Server Action, and the entered text is kept on errors.
  */
 export function NoteForm() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<NoteFieldErrors>({});
   const [isPending, startTransition] = useTransition();
   const idPrefix = useId();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+
+    const nextFieldErrors = getNoteFieldErrors({ title, body });
+    setFieldErrors(nextFieldErrors);
+    if (Object.keys(nextFieldErrors).length > 0) return;
+
     startTransition(async () => {
       try {
         const result = await createNote({ title, body });
@@ -27,12 +41,16 @@ export function NoteForm() {
         }
         setTitle("");
         setBody("");
+        setFieldErrors({});
       } catch (caught) {
         console.error("createNote failed", caught);
         setError(NOTE_MESSAGES.generic);
       }
     });
   }
+
+  const titleError = fieldErrors.title;
+  const bodyError = fieldErrors.body;
 
   return (
     <section
@@ -54,10 +72,22 @@ export function NoteForm() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Groceries"
+            maxLength={TITLE_MAX_LENGTH}
+            required
             disabled={isPending}
-            aria-invalid={error ? true : undefined}
+            aria-invalid={titleError || error ? true : undefined}
+            aria-describedby={titleError ? `${idPrefix}-title-error` : undefined}
             className="h-9 w-full rounded-md border border-zinc-200 bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:opacity-50 dark:border-zinc-800"
           />
+          {titleError ? (
+            <p
+              id={`${idPrefix}-title-error`}
+              role="alert"
+              className="text-sm text-red-700 dark:text-red-300"
+            >
+              {titleError}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -71,10 +101,22 @@ export function NoteForm() {
             onChange={(event) => setBody(event.target.value)}
             placeholder="Milk, eggs, bread"
             rows={4}
+            maxLength={BODY_MAX_LENGTH}
+            required
             disabled={isPending}
-            aria-invalid={error ? true : undefined}
+            aria-invalid={bodyError || error ? true : undefined}
+            aria-describedby={bodyError ? `${idPrefix}-body-error` : undefined}
             className="w-full resize-y rounded-md border border-zinc-200 bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:opacity-50 dark:border-zinc-800"
           />
+          {bodyError ? (
+            <p
+              id={`${idPrefix}-body-error`}
+              role="alert"
+              className="text-sm text-red-700 dark:text-red-300"
+            >
+              {bodyError}
+            </p>
+          ) : null}
         </div>
 
         {error ? (
