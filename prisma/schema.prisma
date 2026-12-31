@@ -1,0 +1,21 @@
+// Prisma schema — Demo Notes.
+// Migrations are the only way to change the database:
+// `npx prisma migrate dev --name <change>` — never `prisma db push`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

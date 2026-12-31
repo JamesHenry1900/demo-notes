@@ -12,16 +12,16 @@ A contributor can run `npm run test` and `npx prisma migrate status` on a fresh 
 Every item must be verifiable. This is the definition of done — `/feature complete`
 must not run until all are checked and evidenced.
 
-- [ ] Kit-copied files are present, matching the kit (verify against this checklist — do not write them from scratch): `prisma7.config.ts`, `vitest.config.mts`, `src/lib/prisma.ts`
-- [ ] `prisma.test.example.ts` copied to `src/lib/prisma.test.ts` and adapted: replace `bookmark` with `note` (`prisma.note.findMany` / `create` / `delete`)
-- [ ] Dependencies installed: `@prisma/client`, `@prisma/adapter-neon`, `@neondatabase/serverless`, `server-only` in `dependencies`; `prisma`, `vitest`, `dotenv` in `devDependencies`
-- [ ] `package.json` scripts merged (`build` stays `next build`): `vercel-build` (`node scripts/migrate-if-prod.mjs && next build`), `test` (`vitest run`), `test:watch` (`vitest`), `db:migrate`, `db:status`, `db:generate`, `postinstall` (`prisma generate`)
-- [ ] `.gitignore` adds `/src/generated/prisma` (the generated client is not committed)
-- [ ] `eslint.config.mjs` ignores `src/generated/**` (the generated client)
-- [ ] `prisma/schema.prisma`: generator `prisma-client` with output `../src/generated/prisma`, datasource `postgresql`, `Note { id, title, body, createdAt }` with `@@index([createdAt])`
-- [ ] Initial migration `prisma/migrations/<timestamp>_init/` committed (created with `prisma migrate dev --name init`), applied to the local dev DB, and `npx prisma migrate status` reports in sync
-- [ ] `npm run test` passes (the `src/lib/prisma.test.ts` smoke test proves the Prisma client exposes the `note` model without connecting to the database)
-- [ ] `npm run lint`, `npm run build` and `npx tsc --noEmit` pass; `npm run build` stays `next build` and never touches the database
+- [x] Kit-copied files are present, matching the kit (verify against this checklist — do not write them from scratch): `prisma7.config.ts`, `vitest.config.mts`, `src/lib/prisma.ts`
+- [x] `prisma.test.example.ts` copied to `src/lib/prisma.test.ts` and adapted: replace `bookmark` with `note` (`prisma.note.findMany` / `create` / `delete`)
+- [x] Dependencies installed: `@prisma/client`, `@prisma/adapter-neon`, `@neondatabase/serverless`, `server-only` in `dependencies`; `prisma`, `vitest`, `dotenv` in `devDependencies`
+- [x] `package.json` scripts merged (`build` stays `next build`): `vercel-build` (`node scripts/migrate-if-prod.mjs && next build`), `test` (`vitest run`), `test:watch` (`vitest`), `db:migrate`, `db:status`, `db:generate`, `postinstall` (`prisma generate`)
+- [x] `.gitignore` adds `/src/generated/prisma` (the generated client is not committed)
+- [x] `eslint.config.mjs` ignores `src/generated/**` (the generated client)
+- [x] `prisma/schema.prisma`: generator `prisma-client` with output `../src/generated/prisma`, datasource `postgresql`, `Note { id, title, body, createdAt }` with `@@index([createdAt])`
+- [x] Initial migration `prisma/migrations/<timestamp>_init/` committed (created with `prisma migrate dev --name init`), applied to the local dev DB, and `npx prisma migrate status` reports in sync
+- [x] `npm run test` passes (the `src/lib/prisma.test.ts` smoke test proves the Prisma client exposes the `note` model without connecting to the database)
+- [x] `npm run lint`, `npm run build` and `npx tsc --noEmit` pass; `npm run build` stays `next build` and never touches the database
 
 ## Edge cases
 
