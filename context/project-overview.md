@@ -30,7 +30,7 @@ The one interaction worth getting right is deletion: deleting a note removes it 
 
 1. **Save a note** — As a visitor, I need to write a title and a body and save it → I fill the form at the top of the page, submit, and the note appears at the top of the list with its title, body and creation time.
 2. **See my notes** — As a visitor, I need to see the notes I (and others) saved → I open `/` and see every note newest first, loaded from Postgres on each visit.
-3. **Undo a delete** — As a visitor, I need to take back a delete I did by mistake → I click Delete on a note; it disappears and an Undo control shows for 5 seconds; clicking Undo within the window puts the note back (same title, body and original position); letting the window lapse leaves it permanently deleted.
+3. **Undo a delete** — As a visitor, I need to take back a delete I did by mistake → I click Delete on a note; it disappears and an Undo control shows for 5 seconds; clicking Undo within the window puts the note back (same `id`, title, body and original position); letting the window lapse leaves it permanently deleted.
 
 ### The spine
 
@@ -56,7 +56,7 @@ One entity, `Note`:
 - `body` — required text, trimmed, longer (see §6 limits)
 - `createdAt` — server-generated timestamp (UTC), used for newest-first ordering
 
-No relations, no owner column, no `deletedAt`: the list is global and deletion is a hard delete. Undo re-creates the row, so a restored note gets a **new `id`** while keeping its original `title`, `body` and `createdAt` (so it returns to its old place in the list). Because nothing links to a note by id beyond the current screen, the new id is not observable in v1.
+No relations, no owner column, no `deletedAt`: the list is global and deletion is a hard delete. Undo re-creates the row with the **original `id`**, `title`, `body` and `createdAt`, so it returns to its old place in the list; a second Undo of the same snapshot hits the primary key (Prisma `P2002`) and is treated as a silent no-op (`alreadyExists`). `Note` accepts an explicit `id` and `createdAt` on create for that restore path.
 
 ## 6. Hard Rules
 
@@ -66,7 +66,7 @@ Non-negotiable acceptance criteria. Violations are bugs, not tradeoffs.
 2. `title` is capped at 100 characters and `body` at 2,000 characters (enforced in the form and validated server-side).
 3. The list is ordered newest first by `createdAt` descending (ties broken by `id` descending) and reads from Postgres on every page load.
 4. Deleting a note removes the row immediately; the note disappears from the list right away.
-5. After a delete, an Undo control is available for 5 seconds; clicking it within the window re-creates the note with its original title, body and `createdAt`, and it returns to its original place in the list.
+5. After a delete, an Undo control is available for 5 seconds; clicking it within the window re-creates the note with its **original `id`**, title, body and `createdAt`, and it returns to its original place in the list; a second Undo of the same snapshot is a silent no-op (Prisma `P2002` → `alreadyExists`).
 6. After the 5-second window the note is permanently gone and cannot be restored.
 7. There is no auth and no per-user filtering: every visitor sees and can delete every note.
 8. All notes live on a single page at `/`; there are no other routes.
@@ -104,7 +104,7 @@ Not in v1. Listed so they stay out.
 **v1 is done when**
 - A visitor can save a note (title + body) and it appears at the top of the list
 - The list shows all notes newest first and survives a refresh
-- Deleting a note removes it immediately and offers a 5-second Undo; Undo restores it in its original place, and after 5 seconds it is permanently gone
+- Deleting a note removes it immediately and offers a 5-second Undo; Undo restores it in its original place (same `id`, title, body, timestamp), and after 5 seconds it is permanently gone
 - Input validation rejects empty or over-limit title/body
 - `npm run test`, `npm run lint`, `npm run build` pass, and `npx tsc --noEmit` is clean
 - The app is deployed to Vercel production with migrations applied by the build (ADR 0001)
@@ -121,12 +121,13 @@ Metrics (for a throwaway demo, these are process checks, not product KPIs): ever
 5. Timestamps are generated server-side in UTC and displayed in the viewer's local time.
 6. Traffic is negligible, so the list is unpaginated and fetched in full.
 7. The first milestone creates `prisma/schema.prisma` and the initial migration; until then §5 is a proposal.
+8. Undo re-creates the note with its original `id` and `createdAt`; a second Undo of the same snapshot is a silent no-op (`P2002` → `alreadyExists`).
 
 ## 11. Open Risks
 
 **R1 — Anyone can delete anything.** With no auth and a shared list, a visitor can wipe the demo. Impact: lost demo data. Mitigation: accepted for a throwaway demo; no further mitigation in v1.
 
-**R2 — Undo re-create can fail or lose the original id.** The restore action re-inserts the note, so a validation or database failure leaves the note gone, and the restored note has a new id. Impact: failed Undo or broken references in any future feature keyed on id. Mitigation: hold title, body and `createdAt` in client state for the 5-second window, apply the same validation, show a toast on failure, and keep the new-id caveat documented in §5.
+**R2 — Undo restore can fail.** The restore action re-inserts the note from the client-held snapshot; a validation or database failure leaves the note gone. Impact: failed Undo. Mitigation: hold `id`, `title`, `body` and `createdAt` in client state for the 5-second window, validate the snapshot against `noteSnapshotSchema`, show an error on failure, and treat `alreadyExists` (the snapshot was already restored) as a silent no-op.
 
 **R3 — Closing the tab during the 5-second window.** Because the delete is immediate and hard, a refresh or tab close inside the window loses the ability to undo. Impact: an accidental delete cannot be recovered. Mitigation: documented assumption (§10.4); soft delete is the deferred fix (§8).
 
