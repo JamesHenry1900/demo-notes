@@ -1,4 +1,4 @@
-# Undo a delete within 5 seconds
+# Current Feature
 
 <!-- Feature Name -->
 
@@ -6,28 +6,21 @@
 
 <!-- Not Started|InProgress|Completed -->
 
-In Progress
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-- After a delete, an Undo control is available for 5 seconds
-- Clicking Undo within the window re-creates the note with its original title, body and `createdAt`, and it returns to its original place in the newest-first list
-- After the 5-second window the note is permanently gone and Undo is no longer offered
-- Undo reuses the existing validation (same Zod schema / limits) and `noteSnapshotSchema`; failures are shown to the user and do not crash the page
-- Unit tests (Vitest) cover the new action and helpers; `npm run test`, `npm run lint`, `npm run build` pass and `npx tsc --noEmit` is clean
-
 ## Notes
 
 <!-- Any extra notes -->
-
-spec: context/features/undo-delete.md
 
 ## History
 
 <!-- Keep this updated. Newest first -->
 
+- **Undo a delete within 5 seconds** — `restoreNote(snapshot: unknown)` Server Action in `src/actions/notes.ts` re-validates the held snapshot (`validateNoteSnapshot` = `noteSnapshotSchema` + `noteInputSchema`) before Prisma, re-creates the row with its original `id`, `title`, `body` and `createdAt`, revalidates `/`, and maps Prisma P2002 to the `alreadyExists` sentinel (`NOTE_MESSAGES.alreadyExists`) which the client treats as a silent no-op; `NoteList` keeps one client-side undo slot for 5 s (a newer delete replaces it and restarts the timer), disables the control with `Restoring...` while a restore is in flight, and clears the timer on unmount / replace / undo; window logic lives in `src/lib/undo-window.ts` (`UNDO_WINDOW_MS`, `undoRemainingMs`, `isWithinUndoWindow`, Vitest-covered) and `page.tsx` keeps `NoteList` mounted with zero notes so the Undo control outlives the last row — spec: context/features/undo-delete.md
 - **Delete a note** — `deleteNote` Server Action in `src/actions/notes.ts` validates a non-empty `id` (`validateNoteId` in `src/lib/note-validation.ts`, Zod), hard-deletes via Prisma, revalidates `/`, and returns the deleted row as a `NoteSnapshot`; `NoteList` is now a client component with a per-row Delete button (`aria-label="Delete note: <title>"`, disabled while pending) and a `role="alert"` error message; snapshot mapper + `noteSnapshotSchema` live in `src/lib/note-snapshot.ts`; Vitest covers the action, id validation, and snapshot schema/mapper — spec: context/features/delete-note.md
 - **Validate note input** — Zod schema in `src/lib/note-validation.ts` trims and caps `title` (100) / `body` (2000), rejects empty/whitespace-only input server-side in `createNote`, adds `maxLength`/`required` and field-level messages in `NoteForm`; `zod` is now a direct dependency — spec: context/features/validate-note-input.md
 - **Save a note and see it listed** — `/` renders a `NoteForm` (client component) + newest-first `NoteList`; `createNote` Server Action in `src/actions/notes.ts` returns `{ success, data, error }` and revalidates `/`, ordering helper in `src/lib/notes.ts` (Vitest-covered), empty state for zero notes, creation time rendered in the viewer's local time — spec: context/features/save-and-list-notes.md
