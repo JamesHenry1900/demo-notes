@@ -22,7 +22,7 @@ must not run until all are checked and evidenced.
 - [x] the `e2e` job skips cleanly (job stays green, no e2e run) when `DIRECT_URL` is unavailable — gated by a step output computed from the secret — and never reports a failed e2e run as passing; the skip is visible in the job log
 - [x] no app-code, schema or migration change: `prisma/schema.prisma`, `prisma/migrations/**`, `src/app/**`, `src/actions/**`, `src/components/**`, `src/lib/prisma.ts`, `src/lib/note-*.ts`, `src/lib/notes.ts`, `src/lib/undo-window.ts`, `next.config.ts`, `prisma7.config.ts`, `.github/workflows/release.yml` and `.github/workflows/migrate.yml` are untouched
 - [x] `npm run test` (now including `src/lib/e2e-db.test.ts`), `npm run lint`, `npm run build` (with no `.env` and no `DATABASE_URL` / `DIRECT_URL` — the build stays DB-free per ADR 0001) and `npx tsc --noEmit` all pass on the feature branch, and `npm run test:e2e` passes locally twice in a row against the dev branch's `<db>_e2e` (Chromium installed via `npx playwright install chromium`), leaving the dev database unchanged
-- [ ] the `CI` workflow run on GitHub for the feature branch is green: `checks` (still no secrets, no database) and `e2e` both pass, with the `e2e` job creating/migrating/clearing `neondb_e2e` from the `DIRECT_URL` secret
+- [x] the `CI` workflow run on GitHub for the feature branch is green: `checks` (still no secrets, no database) and `e2e` both pass, with the `e2e` job creating/migrating/clearing `neondb_e2e` from the `DIRECT_URL` secret — evidenced by CI #5 on PR #2 (`checks` + `e2e` green)
 
 ## Edge cases
 
