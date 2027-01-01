@@ -1,4 +1,4 @@
-# Current Feature
+# Playwright e2e on the money path
 
 <!-- Feature Name -->
 
@@ -12,9 +12,17 @@ Not Started
 
 <!-- Goals & requirements -->
 
+- A real Chromium browser walks the money path against a dedicated `<db>_e2e` Neon database: save a note, see it at the top of the newest-first list, reload, delete, click Undo and see it restored in its original place
+- `npm run test:e2e` creates/migrates/clears the `_e2e` database, builds the production bundle, serves it on :3100 and runs Playwright — the production database stays untouchable
+- The production build stays DB-free (ADR 0001) and the `checks` job stays byte-for-byte unchanged and secret-free
+- A new `e2e` job in CI runs the suite against `<db>_e2e` using the existing `DIRECT_URL` secret, and skips cleanly and visibly when the secret is unavailable
+- Nothing outside the e2e tooling and CI changes — no app code, schema or migration
+
 ## Notes
 
 <!-- Any extra notes -->
+
+spec: context/features/e2e-money-path.md
 
 ## History
 
