@@ -1,0 +1,55 @@
+# CI on push/PR: lint + unit tests + build — Spec
+
+**Roadmap:** 1. **CI on push/PR: lint + unit tests + build** — tests only run on `v*` tags otherwise — spec: context/features/ci-checks.md
+**Branch:** feature/ci-checks
+
+## Goal
+
+Every push and every pull request runs lint, unit tests and build in GitHub Actions and reports a pass/fail check on the commit and the pull request, so a broken build or a failing unit test is caught before merge instead of only at release-tag time.
+
+## Acceptance checklist
+
+Every item must be verifiable. This is the definition of done — `/feature complete`
+must not run until all are checked and evidenced.
+
+- [ ] A new workflow `.github/workflows/ci.yml` runs on `push` and `pull_request` (all branches, no path filter that could skip a PR)
+- [ ] The workflow checks out the repo (`actions/checkout@v5`), sets up Node 24 with npm caching (`actions/setup-node@v5`, `node-version: 24`, `cache: npm`), and installs with `npm ci` — matching `release.yml` and `migrate.yml`
+- [ ] The workflow runs `npm run lint`, `npm run test` and `npm run build` as separate steps against the same Node 24 / `npm ci` setup, so the failing gate is visible from the PR check list
+- [ ] The job needs no repository secrets and passes on a fresh checkout with no `.env`: `npm run build` stays `next build` (ADR 0001, never touches the database) and unit tests mock Prisma — verify by running lint + test + build locally with no `DATABASE_URL` available to the build
+- [ ] A lint error, a failing Vitest test, or a build error each turns the run red (verified once — e.g. by pushing a deliberately broken commit on a branch or by the workflow failing on a real mistake — then fixed before merge)
+- [ ] The job has a clear, stable name (e.g. `ci`) so a branch protection rule can require it later
+- [ ] `.github/workflows/release.yml` keeps its `v*` tag trigger and steps unchanged; `.github/workflows/migrate.yml` stays `workflow_dispatch` only
+- [ ] No application code, Prisma schema, migration, `package.json` dependency or `package.json` script changes — CI only (adding no new tooling is the default; if an action version is needed, reuse the versions already pinned in the other workflows)
+- [ ] `npm run test`, `npm run lint`, `npm run build` pass locally and `npx tsc --noEmit` is clean
+- [ ] The workflow runs green on the branch PR/push before merge, with each of the three steps visible as passed in the run log
+
+## Edge cases
+
+- Fork or Dependabot PR — the job runs with no secrets and a read-only token; since the build and tests need no secrets, it still passes
+- PR with only docs/context changes — the workflow still runs (no path filter) so the required check is always reported
+- `npm ci` on a lockfile that is out of sync with `package.json` — fails loudly rather than silently resolving
+- Push to `main` and a PR from the same branch — both events trigger; `concurrency` (same group per ref, `cancel-in-progress: true`) avoids duplicate stale runs
+- `postinstall: prisma generate` running during `npm ci` — the generated client is gitignored (`.gitignore` → `/src/generated/prisma`) and regenerated on install, so the committed tree stays clean
+- Next.js / Turbopack cache — no `.next` cache is committed; a cold build in CI must pass (it is the same `next build` run in the local gates)
+- `eslint` on a fresh clone — the generated Prisma client is ignored via `eslint.config.mjs` (`src/generated/**`), so lint does not depend on generated files being present
+
+## Out of scope
+
+- Playwright / e2e on the money path — the next milestone (`context/features/e2e-money-path.md`), which depends on this CI
+- Vercel deploy hooks, preview environments, or any change to deployment
+- Database migrations in CI or on PRs — production migrations stay in the Vercel build per ADR 0001 and `migrate.yml` stays manual/emergency
+- Coverage reporting, Codecov, bundle-size budgets, dependency-review, CodeQL or other scans
+- Branch protection / required-check settings in the GitHub repo — recommended after this lands but configured by the owner in GitHub
+- Release workflow changes, npm publish, tagging
+- Component tests or new test tooling
+
+## Notes
+
+- Today the only automated test run is `.github/workflows/release.yml` on `v*` tags (`npm ci` → `npm test`); `lint` and `build` run only when a developer runs them. This milestone makes all three run on every push and PR.
+- Follow the existing workflow conventions: `actions/checkout@v5`, `actions/setup-node@v5` with `node-version: 24` and `cache: npm`, top-level `permissions: contents: read`, a `concurrency` group keyed on the workflow + ref with `cancel-in-progress: true`.
+- `npm run build` must never touch the database (ADR 0001) — `src/app/page.tsx` already calls `connection()` and lazily imports `@/lib/prisma` so the build does not need `DATABASE_URL` or any secret. Verify this holds in CI; do not add secrets to make it pass.
+- `npm run lint` is `eslint` (no arguments) — confirm the repo lint passes with no generated client committed; `package.json` must not change.
+- Keep the workflow single-job and minimal: one `runs-on: ubuntu-latest` job with install → lint → test → build. Split into parallel jobs only if run time demands it (not needed for this small suite).
+- `npm run test` runs Vitest unit tests only (`src/{actions,lib}/**/*.test.ts`, `src/app/**/route.test.ts`); Prisma is mocked in the tests, so no database is needed.
+- Vitest is unit tests only per `context/ai-interaction.md` — this milestone adds no tests; it only runs the existing ones.
+- If the branch protection rule is wanted, the owner adds it in GitHub after merge — the job name chosen here is what it should require.

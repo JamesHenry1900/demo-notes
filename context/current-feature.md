@@ -1,4 +1,4 @@
-# Current Feature
+# CI on push/PR: lint + unit tests + build
 
 <!-- Feature Name -->
 
@@ -12,9 +12,18 @@ Not Started
 
 <!-- Goals & requirements -->
 
+- Every push and every pull request runs lint, unit tests and build, and shows a pass/fail check on the commit and the PR
+- The workflow calls `npm run lint`, `npm run test` and `npm run build` with Node 24 and `npm ci` — the same commands the local gates use
+- The CI build needs no repository secrets and never touches the database (ADR 0001), so it passes on a fresh checkout with no `.env`
+- `release.yml` keeps its `v*` tag behaviour unchanged; `migrate.yml` stays manual (`workflow_dispatch`) only
+- A failing lint, test or build fails CI; the result is visible without opening the Actions log
+- No application code, schema or migration changes — CI only
+
 ## Notes
 
 <!-- Any extra notes -->
+
+spec: context/features/ci-checks.md
 
 ## History
 
