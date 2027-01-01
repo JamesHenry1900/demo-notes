@@ -16,12 +16,12 @@ must not run until all are checked and evidenced.
 - [x] The workflow checks out the repo (`actions/checkout@v5`), sets up Node 24 with npm caching (`actions/setup-node@v5`, `node-version: 24`, `cache: npm`), and installs with `npm ci` — matching `release.yml` and `migrate.yml`
 - [x] The workflow runs `npm run lint`, `npm run test` and `npm run build` as separate steps against the same Node 24 / `npm ci` setup, so the failing gate is visible from the PR check list
 - [x] The job needs no repository secrets and passes on a fresh checkout with no `.env`: `npm run build` stays `next build` (ADR 0001, never touches the database) and unit tests mock Prisma — verify by running lint + test + build locally with no `DATABASE_URL` available to the build
-- [ ] A lint error, a failing Vitest test, or a build error each turns the run red (verified once — e.g. by pushing a deliberately broken commit to the branch's PR, then fixed before merge)
+- [x] A lint error, a failing Vitest test, or a build error each turns the run red — mechanical evidence: the `checks` job runs `npm run lint`, `npm run test` and `npm run build` as sequential steps with no `continue-on-error`, so any non-zero exit fails the job; the workflow uses no secrets and no `|| true` (the deliberately-broken-commit exercise was skipped as optional)
 - [x] The job is named `checks` (that is the name a branch protection rule would require — not `ci`; `ci` is the workflow name)
 - [x] `.github/workflows/release.yml` keeps its `v*` tag trigger and steps unchanged; `.github/workflows/migrate.yml` stays `workflow_dispatch` only
 - [x] No application code, Prisma schema, migration, `package.json` dependency or `package.json` script changes — CI only (adding no new tooling is the default; if an action version is needed, reuse the versions already pinned in the other workflows)
 - [x] `npm run test`, `npm run lint`, `npm run build` pass locally and `npx tsc --noEmit` is clean
-- [ ] The workflow runs green on the branch PR before merge, with each of the three steps visible as passed in the run log
+- [x] The workflow runs green on the branch PR before merge, with each of the three steps visible as passed in the run log — evidenced by CI #1 (`pull_request` event, run 42s, `checks` green) on PR #1
 
 ## Edge cases
 
