@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { NOTE_MESSAGES } from "@/lib/note-messages";
+import { noteInputSchema } from "@/lib/note-validation";
 import type { NoteSnapshot } from "@/types/note";
 
 /** Shape a database row must have to be serialized into a `NoteSnapshot`. */
@@ -31,5 +33,45 @@ export function toNoteSnapshot(row: NoteSnapshotSource): NoteSnapshot {
     title: row.title,
     body: row.body,
     createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export type NoteSnapshotValidationResult =
+  | { success: true; data: NoteSnapshot }
+  | { success: false; error: string };
+
+/**
+ * Validate a snapshot coming back from the client before it reaches Prisma:
+ * the snapshot shape must hold (non-empty id/title/body, ISO `createdAt`) and
+ * the note input rules still apply (trimmed, non-empty, 100 / 2,000 caps), so a
+ * tampered snapshot is rejected without a database call.
+ */
+export function validateNoteSnapshot(
+  input: unknown,
+): NoteSnapshotValidationResult {
+  const snapshot = noteSnapshotSchema.safeParse(input);
+  if (!snapshot.success) {
+    return { success: false, error: NOTE_MESSAGES.restoreInvalidInput };
+  }
+
+  const noteInput = noteInputSchema.safeParse({
+    title: snapshot.data.title,
+    body: snapshot.data.body,
+  });
+  if (!noteInput.success) {
+    return {
+      success: false,
+      error: noteInput.error.issues[0]?.message ?? NOTE_MESSAGES.restoreInvalidInput,
+    };
+  }
+
+  return {
+    success: true,
+    data: {
+      id: snapshot.data.id,
+      title: noteInput.data.title,
+      body: noteInput.data.body,
+      createdAt: snapshot.data.createdAt,
+    },
   };
 }

@@ -38,20 +38,9 @@ async function NoteListSection() {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 
-  if (rows.length === 0) return <EmptyState />;
-
+  // The list stays mounted even with zero notes: it owns the 5-second Undo
+  // state, so deleting the last note must not unmount it into an empty state.
   return <NoteList notes={sortNotesNewestFirst(rows.map(toNoteSnapshot))} />;
-}
-
-function EmptyState() {
-  return (
-    <section className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-zinc-300 px-4 py-10 text-center dark:border-zinc-700">
-      <h2 className="text-base font-semibold tracking-tight">No notes yet</h2>
-      <p className="max-w-sm text-sm text-zinc-600 dark:text-zinc-400">
-        Use the form above to save your first note.
-      </p>
-    </section>
-  );
 }
 
 function NoteListFallback() {
